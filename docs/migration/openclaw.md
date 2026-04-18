@@ -99,6 +99,66 @@ To overwrite conflicts, use `--overwrite`. The migration creates backups before 
 
 For skills, you can also use `--skill-conflict rename` to import conflicting skills under a new name (e.g., `skill-name-imported`).
 
+## Multi-Agent Workspace Layout
+
+If you are migrating more than one OpenClaw agent, avoid pointing every Hermes profile at the same workspace root.
+
+Recommended pattern:
+
+- Keep Hermes runtime state in `~/.hermes/` (config, sessions, logs, pairing state)
+- Give each profile its own working directory
+- Keep shared knowledge in a separate common directory instead of reusing one profile's workspace as the global root
+
+Example layout:
+
+```text
+~/.hermes/
+├── config.yaml
+├── profiles/
+│   ├── finance/
+│   ├── ops/
+│   └── research/
+
+/mnt/nas/hermes-core/
+├── 00_shared/
+├── 01_finance/
+├── 02_ops/
+└── 03_research/
+```
+
+Why this matters:
+
+- Shared `cwd` values can cause profiles to ingest the wrong `AGENTS.md`, `SOUL.md`, or local files
+- Per-profile workspaces make post-migration debugging much easier
+- Keeping state local while placing large project files on a NAS avoids SQLite/session instability on network storage
+
+If you need to preserve an existing OpenClaw workspace, use `--workspace-target` to copy the imported instructions to the new absolute path for that profile.
+
+## Publishing Imported Skills Safely
+
+Imported OpenClaw skills are often immediately useful, but they are not always ready to share publicly without cleanup.
+
+Before publishing a migrated skill to a team repo or public registry:
+
+- Remove local absolute paths such as `/Users/...` or mounted-volume paths
+- Replace app IDs, chat IDs, tokens, and private endpoints with environment variables
+- Strip personal names, private routing rules, and organization-specific references
+- Re-test the skill in a fresh session after cleanup
+
+Good candidates for direct reuse:
+
+- reusable prompting scaffolds
+- document generation workflows
+- generalized research or reporting skills
+
+Skills that usually need extra review:
+
+- messaging delivery wrappers
+- trading or execution automations
+- skills that shell out to host-specific scripts or binaries
+
+If you are unsure, keep the imported skill under `~/.hermes/skills/openclaw-imports/` first, validate it locally, and only then move it into a shared skills repository.
+
 ## Migration Report
 
 Every migration produces a report showing:
